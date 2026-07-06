@@ -796,6 +796,13 @@
   </div>
 
   <script>
+    // ─── Backend configuration ─────────────────────────────────────────────────
+    // Frontend and backend are hosted separately (Cloudflare Pages + Render),
+    // so the WebSocket must point explicitly at the Render backend rather than
+    // window.location.host.
+    const BACKEND_HOST = "multi-device-cctv.onrender.com";
+    const BACKEND_WS_URL = `wss://${BACKEND_HOST}`;
+
     // ─── DOM refs ──────────────────────────────────────────────────────────────
     const video = document.getElementById("video");
     const statusText = document.getElementById("statusText");
@@ -1578,8 +1585,7 @@
 
     // ─── WebSocket signaling ───────────────────────────────────────────────────
     function initWebSocket(stream) {
-      const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      socket = new WebSocket(`${wsProtocol}//${window.location.host}`);
+      socket = new WebSocket(BACKEND_WS_URL);
 
       socket.onopen = () => {
         updateStatus("Connected to server. Starting stream...", true);

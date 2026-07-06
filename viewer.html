@@ -280,6 +280,15 @@
   </div>
 
   <script>
+    // ─── Backend configuration ─────────────────────────────────────────────────
+    // Frontend and backend are hosted separately (Cloudflare Pages + Render),
+    // so the WebSocket must point explicitly at the Render backend rather than
+    // window.location.host.
+    const BACKEND_HOST = "multi-device-cctv.onrender.com";
+    const BACKEND_WS_URL = `wss://${BACKEND_HOST}`;
+    // If a viewer ever needs to return "home", send them to the frontend origin.
+    const FRONTEND_URL = "https://multi-device-cctv.pages.dev/";
+
     const video = document.getElementById("video");
     const videoPlaceholder = document.getElementById("videoPlaceholder");
     const statusText = document.getElementById("statusText");
@@ -357,9 +366,8 @@
       streamIdElement.textContent = streamId;
       connectionInfo.style.display = 'block';
 
-      // Create WebSocket connection — use wss when page is served over https
-      const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      socket = new WebSocket(`${wsProtocol}//${window.location.host}`);
+      // Create WebSocket connection to the Render backend
+      socket = new WebSocket(BACKEND_WS_URL);
 
       socket.onopen = () => {
         updateStatus('Connected to server. Waiting for stream...', 'connected');
@@ -524,8 +532,8 @@
       video.style.display = 'none';
       videoPlaceholder.style.display = 'block';
       updateStatus('You left the stream.', 'connecting');
-      // Navigate back to home
-      window.location.href = '/';
+      // Navigate back to the frontend home page
+      window.location.href = FRONTEND_URL;
     });
 
     // Start the connection
