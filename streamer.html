@@ -803,6 +803,12 @@
     const BACKEND_HOST = "multi-device-cctv.onrender.com";
     const BACKEND_WS_URL = `wss://${BACKEND_HOST}`;
 
+    // ─── Bitrate caps for the live WebRTC stream (bits per second) ─────────────
+    // Keeps viewers from getting a stream that both jitters AND pixelates when
+    // network conditions vary (e.g. on a moving vehicle / cellular data).
+    const LIVE_VIDEO_MAX_BITRATE = 2_500_000; // 2.5 Mbps ceiling for outgoing video
+    const LIVE_AUDIO_MAX_BITRATE = 64_000;    // 64 kbps ceiling for outgoing audio
+
     // ─── DOM refs ──────────────────────────────────────────────────────────────
     const video = document.getElementById("video");
     const statusText = document.getElementById("statusText");
@@ -852,7 +858,8 @@
     const peerConnections = new Map();
     let currentStream;
     let connectedViewers = new Set();
-    let audioContext, analyser, microphone, javascriptNode;
+    let audioContext, analyser, microphone;
+    let audioMeterRAF = null; // requestAnimationFrame handle for the volume meter
     let currentMode = 'camera';
     let cameras = [];
     let currentCameraIndex = 0;
@@ -1313,29 +1320,46 @@
       }
     }
 
-    // ─── Audio visualisation ───────────────────────────────────────────────────
+    // ─── Audio visualisation (AnalyserNode-only, no ScriptProcessorNode) ───────
+    // Reads the mic level via requestAnimationFrame instead of the deprecated
+    // ScriptProcessorNode, and never connects the mic signal to audioContext.destination —
+    // so nothing gets played back out loud through the speakers.
     function setupAudioVisualization(stream) {
       try {
         audioContext = new (window.AudioContext || window.webkitAudioContext)();
         analyser = audioContext.createAnalyser();
         microphone = audioContext.createMediaStreamSource(stream);
-        javascriptNode = audioContext.createScriptProcessor(2048, 1, 1);
         analyser.smoothingTimeConstant = 0.8;
         analyser.fftSize = 1024;
+
+        // Mic -> analyser only. Deliberately NOT connected to audioContext.destination,
+        // so the live mic signal is never routed to the speakers.
         microphone.connect(analyser);
-        analyser.connect(javascriptNode);
-        javascriptNode.connect(audioContext.destination);
-        javascriptNode.onaudioprocess = function() {
-          const array = new Uint8Array(analyser.frequencyBinCount);
-          analyser.getByteFrequencyData(array);
-          let values = 0;
-          for (let i = 0; i < array.length; i++) values += array[i];
-          const percentage = Math.min(100, (values / array.length / 256) * 100);
+
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+        function updateLevel() {
+          analyser.getByteFrequencyData(dataArray);
+          let sum = 0;
+          for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+          const percentage = Math.min(100, (sum / dataArray.length / 256) * 100);
           audioLevel.style.width = percentage + '%';
-        };
+          audioMeterRAF = requestAnimationFrame(updateLevel);
+        }
+
+        if (audioMeterRAF) cancelAnimationFrame(audioMeterRAF);
+        audioMeterRAF = requestAnimationFrame(updateLevel);
       } catch (e) {
         console.warn('Audio visualization not supported:', e);
       }
+    }
+
+    function teardownAudioVisualization() {
+      if (audioMeterRAF) {
+        cancelAnimationFrame(audioMeterRAF);
+        audioMeterRAF = null;
+      }
+      audioLevel.style.width = '0%';
     }
 
     function toggleAudio(enable) {
@@ -1464,12 +1488,17 @@
         // STEP 3: Add the new track to the existing stream
         currentStream.addTrack(newVideoTrack);
 
-        // STEP 4: Replace on all peer connections so viewers see the new camera
+        // STEP 4: Replace on all peer connections so viewers see the new camera,
+        // then re-apply the bitrate cap since replaceTrack can reset encoder params.
         updateStatus('🔄 Updating stream for viewers...', true);
         const replacePromises = [];
         peerConnections.forEach((pc) => {
           const sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
-          if (sender) replacePromises.push(sender.replaceTrack(newVideoTrack));
+          if (sender) {
+            replacePromises.push(
+              sender.replaceTrack(newVideoTrack).then(() => applyBitrateCap(sender, 'video'))
+            );
+          }
         });
         await Promise.all(replacePromises);
 
@@ -1515,7 +1544,7 @@
           currentStream.addTrack(fallbackTrack);
           peerConnections.forEach((pc) => {
             const sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
-            if (sender) sender.replaceTrack(fallbackTrack);
+            if (sender) sender.replaceTrack(fallbackTrack).then(() => applyBitrateCap(sender, 'video'));
           });
           video.srcObject = null;
           video.srcObject = currentStream;
@@ -1537,11 +1566,12 @@
         stopRecording();
       }
       releaseWakeLock();
+      teardownAudioVisualization();
 
       peerConnections.forEach((pc) => pc.close());
       peerConnections.clear();
       if (currentStream) { currentStream.getTracks().forEach(track => track.stop()); currentStream = null; }
-      if (audioContext) audioContext.close();
+      if (audioContext) { audioContext.close(); audioContext = null; }
       video.srcObject = null;
       startStreamBtn.disabled = false;
       stopStreamBtn.style.display = 'none';
@@ -1583,6 +1613,35 @@
       }
     }
 
+    // ─── Bitrate cap helper ─────────────────────────────────────────────────────
+    // Applies a max bitrate to an RTCRtpSender via setParameters so the live
+    // stream degrades resolution/framerate under bad network conditions instead
+    // of alternating between full bitrate and stalls.
+    async function applyBitrateCap(sender, kind) {
+      if (!sender) return;
+      try {
+        const params = sender.getParameters();
+        if (!params.encodings || params.encodings.length === 0) {
+          params.encodings = [{}];
+        }
+        const maxBitrate = kind === 'audio' ? LIVE_AUDIO_MAX_BITRATE : LIVE_VIDEO_MAX_BITRATE;
+        params.encodings.forEach(enc => { enc.maxBitrate = maxBitrate; });
+        await sender.setParameters(params);
+      } catch (err) {
+        console.warn(`Failed to set ${kind} bitrate cap:`, err);
+      }
+    }
+
+    async function applyBitrateCapsToConnection(pc) {
+      const senders = pc.getSenders();
+      const videoSender = senders.find(s => s.track && s.track.kind === 'video');
+      const audioSender = senders.find(s => s.track && s.track.kind === 'audio');
+      await Promise.all([
+        applyBitrateCap(videoSender, 'video'),
+        applyBitrateCap(audioSender, 'audio')
+      ]);
+    }
+
     // ─── WebSocket signaling ───────────────────────────────────────────────────
     function initWebSocket(stream) {
       socket = new WebSocket(BACKEND_WS_URL);
@@ -1609,6 +1668,8 @@
           const viewerPc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }] });
           peerConnections.set(viewerId, viewerPc);
           stream.getTracks().forEach(track => viewerPc.addTrack(track, stream));
+          // Cap outgoing bitrate for both video and audio senders on this connection
+          await applyBitrateCapsToConnection(viewerPc);
           viewerPc.oniceconnectionstatechange = () => {
             if (viewerPc.iceConnectionState === 'failed' || viewerPc.iceConnectionState === 'disconnected') {
               peerConnections.delete(viewerId);
@@ -1626,7 +1687,12 @@
         } else if (msg.type === "viewer-answer") {
           const viewerPc = peerConnections.get(msg.viewerId);
           if (!viewerPc) return;
-          try { await viewerPc.setRemoteDescription(new RTCSessionDescription(msg.answer)); } catch (e) { console.warn("Set remote desc error:", e); }
+          try {
+            await viewerPc.setRemoteDescription(new RTCSessionDescription(msg.answer));
+            // Re-apply bitrate cap after remote description is set, since some
+            // browsers reset sender parameters at this point.
+            await applyBitrateCapsToConnection(viewerPc);
+          } catch (e) { console.warn("Set remote desc error:", e); }
         } else if (msg.type === "viewer-candidate") {
           const viewerPc = peerConnections.get(msg.viewerId);
           if (!viewerPc) return;
