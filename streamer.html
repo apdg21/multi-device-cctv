@@ -807,7 +807,7 @@
     // Keeps viewers from getting a stream that both jitters AND pixelates when
     // network conditions vary (e.g. on a moving vehicle / cellular data).
     const LIVE_VIDEO_MAX_BITRATE = 2_500_000; // 2.5 Mbps ceiling for outgoing video
-    const LIVE_AUDIO_MAX_BITRATE = 64_000;    // 64 kbps ceiling for outgoing audio
+    const LIVE_AUDIO_MAX_BITRATE = 128_000;   // 128 kbps ceiling for outgoing audio (raw stereo capture)
 
     // ─── DOM refs ──────────────────────────────────────────────────────────────
     const video = document.getElementById("video");
@@ -978,7 +978,9 @@
       const mimeType = getBestMimeType(recordFormatSelect.value);
       const bitrate  = getBitrate(recordQualitySelect.value);
 
-      const options = { videoBitsPerSecond: bitrate };
+      // 256 kbps audio — browsers otherwise default to a much lower audio bitrate,
+      // which throws away detail even if the raw captured signal is clean.
+      const options = { videoBitsPerSecond: bitrate, audioBitsPerSecond: 256_000 };
       if (mimeType) options.mimeType = mimeType;
 
       try {
@@ -1390,7 +1392,19 @@
       updateStatus("Starting camera...", false);
       const stream = await navigator.mediaDevices.getUserMedia({ 
         video: getVideoConstraints(),
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: 44100, sampleSize: 16 }
+        // Raw/natural capture, closer to a native camera app:
+        // - echoCancellation/noiseSuppression/autoGainControl OFF — AGC in particular
+        //   "pumps" gain up between words, which amplifies mic self-noise right when
+        //   someone starts talking. Fixed gain (like hardware camera apps use) avoids that.
+        // - stereo + higher sample rate/size for fuller sound
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+          channelCount: { ideal: 2 },
+          sampleRate: { ideal: 48000 },
+          sampleSize: { ideal: 24 }
+        }
       });
       video.srcObject = stream;
       currentStream = stream;
@@ -1403,14 +1417,23 @@
     async function startScreenShare() {
       if (!screenShareSupported) throw new Error('Screen sharing is not supported on this device/browser');
       updateStatus("Starting screen share...", false);
-      const constraints = { video: { cursor: 'always' }, audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } };
+      const constraints = { video: { cursor: 'always' }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } };
       const screenSource = screenSourceSelect.value;
       if (screenSource === 'window') constraints.video.displaySurface = 'window';
       else if (screenSource === 'tab') constraints.video.displaySurface = 'browser';
 
       const stream = await navigator.mediaDevices.getDisplayMedia(constraints);
       if (stream.getAudioTracks().length === 0) {
-        const audioStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        const audioStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false,
+            channelCount: { ideal: 2 },
+            sampleRate: { ideal: 48000 },
+            sampleSize: { ideal: 24 }
+          }
+        });
         audioStream.getAudioTracks().forEach(track => stream.addTrack(track));
       }
       video.srcObject = stream;
