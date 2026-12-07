@@ -6,163 +6,253 @@
   <title>SecureCam Streamer</title>
   <style>
     :root {
-      --primary: #00ff88;
-      --secondary: #0088ff;
-      --dark: #0a0a0a;
-      --darker: #050505;
-      --light: #ffffff;
-      --gray: #444444;
-      --warning: #ff6b35;
-      --record: #ff4444;
+      --bg: #0a0d13;
+      --panel: #11151d;
+      --panel-2: #171d28;
+      --panel-3: #1d2431;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #e8ecf3;
+      --muted: #8b95a7;
+      --accent: #00e08a;
+      --accent-2: #3b82f6;
+      --danger: #ef4444;
+      --danger-2: #b91c1c;
+      --warning: #f59e0b;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
     }
-    
+
     * {
       margin: 0;
       padding: 0;
       box-sizing: border-box;
     }
-    
+
     body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: linear-gradient(135deg, var(--darker) 0%, var(--dark) 100%);
-      color: var(--light);
+      font-family: 'Segoe UI', system-ui, -apple-system, Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1100px 520px at 12% -12%, rgba(0, 224, 138, 0.10), transparent 60%),
+        radial-gradient(1000px 500px at 100% 0%, rgba(59, 130, 246, 0.10), transparent 55%),
+        var(--bg);
       min-height: 100vh;
-      padding: 20px;
+      -webkit-font-smoothing: antialiased;
     }
-    
-    .container {
-      max-width: 1200px;
-      margin: 0 auto;
+
+    /* ─── Top bar ─────────────────────────────────────────────── */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.65rem clamp(0.9rem, 3vw, 2rem);
+      background: rgba(10, 13, 19, 0.82);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
     }
-    
-    header {
-      text-align: center;
-      margin-bottom: 2rem;
-      padding: 1rem;
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      min-width: 0;
     }
-    
-    h1 {
-      font-size: 2.5rem;
-      margin-bottom: 0.5rem;
-      background: linear-gradient(90deg, var(--primary), var(--secondary));
+
+    .brand .logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      font-size: 1.15rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 6px 18px rgba(0, 224, 138, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+      min-width: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      display: inline-block;
+      white-space: nowrap;
     }
-    
+
     .subtitle {
-      color: #cccccc;
-      font-size: 1.1rem;
+      font-size: 0.72rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    
-    .status-card {
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 15px;
-      padding: 1.5rem;
-      margin-bottom: 2rem;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      backdrop-filter: blur(10px);
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      min-width: 0;
     }
-    
-    .status-indicator {
+
+    .status-pill {
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
-      padding: 0.5rem 1rem;
-      border-radius: 25px;
-      background: rgba(255, 255, 255, 0.1);
-      margin-bottom: 1rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--text);
+      min-width: 0;
     }
-    
+
+    #statusText {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 46vw;
+    }
+
     .indicator-dot {
-      width: 10px;
-      height: 10px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
-      background: #ff4444;
+      background: var(--danger);
+      flex-shrink: 0;
       animation: pulse 2s infinite;
     }
-    
+
     .indicator-dot.connected {
-      background: var(--primary);
+      background: var(--accent);
     }
-    
+
     @keyframes pulse {
       0%, 100% { opacity: 1; }
-      50% { opacity: 0.5; }
+      50% { opacity: 0.45; }
     }
 
-    @keyframes recordPulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.6; transform: scale(0.9); }
+    .viewers-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.45rem 0.8rem;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+      flex-shrink: 0;
     }
-    
-    .viewer-link {
-      background: rgba(0, 255, 136, 0.1);
-      border: 1px solid var(--primary);
-      border-radius: 10px;
-      padding: 1rem;
-      margin: 1rem 0;
-      word-break: break-all;
+
+    /* ─── Layout ──────────────────────────────────────────────── */
+    .layout {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: clamp(0.9rem, 2.6vw, 1.9rem);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 372px;
+      gap: clamp(1rem, 2.4vw, 1.6rem);
+      align-items: start;
     }
-    
-    .viewer-link a {
-      color: var(--primary);
-      text-decoration: none;
-      font-weight: bold;
+
+    .stage {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      min-width: 0;
     }
-    
-    .viewer-link a:hover {
-      text-decoration: underline;
-    }
-    
+
+    /* ─── Video ───────────────────────────────────────────────── */
     .video-container {
       position: relative;
-      border-radius: 15px;
-      overflow: hidden;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-      margin-bottom: 2rem;
-    }
-    
-    video {
       width: 100%;
-      display: block;
+      aspect-ratio: 16 / 9;
       background: #000;
-    }
-    
-    .video-overlay {
-      position: absolute;
-      top: 15px;
-      left: 15px;
-      background: rgba(0, 0, 0, 0.7);
-      padding: 0.5rem 1rem;
-      border-radius: 20px;
-      font-size: 0.9rem;
-    }
-    
-    .viewers-count {
-      position: absolute;
-      top: 15px;
-      right: 15px;
-      background: rgba(0, 136, 255, 0.8);
-      padding: 0.5rem 1rem;
-      border-radius: 20px;
-      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
     }
 
-    /* Recording overlay badge */
+    .video-container video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      background: #000;
+    }
+
+    .video-container.screen video {
+      object-fit: contain;
+    }
+
+    .preview-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      color: var(--muted);
+      background: radial-gradient(circle at 50% 38%, #10151d, #05070b);
+      text-align: center;
+      padding: 1rem;
+    }
+
+    .preview-placeholder .placeholder-icon {
+      font-size: 2.1rem;
+      opacity: 0.7;
+    }
+
+    .preview-placeholder p {
+      font-size: 0.85rem;
+    }
+
+    .video-overlay {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      padding: 0.35rem 0.7rem;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid var(--border-strong);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      backdrop-filter: blur(6px);
+    }
+
     .rec-badge {
       position: absolute;
-      bottom: 15px;
-      left: 15px;
-      background: rgba(255, 68, 68, 0.9);
-      padding: 0.4rem 0.9rem;
-      border-radius: 20px;
-      font-size: 0.85rem;
-      font-weight: bold;
+      bottom: 12px;
+      left: 12px;
       display: none;
       align-items: center;
       gap: 0.4rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.92);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #fff;
     }
 
     .rec-badge.active {
@@ -173,340 +263,531 @@
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: white;
+      background: #fff;
       animation: recordPulse 1s infinite;
+    }
+
+    @keyframes recordPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.85); }
     }
 
     .rec-timer {
       position: absolute;
-      bottom: 15px;
-      right: 15px;
-      background: rgba(0, 0, 0, 0.7);
-      padding: 0.4rem 0.9rem;
-      border-radius: 20px;
-      font-size: 0.85rem;
-      font-family: monospace;
+      bottom: 12px;
+      right: 12px;
       display: none;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.7);
+      font-size: 0.75rem;
+      font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
     }
 
     .rec-timer.active {
       display: block;
     }
-    
-    .controls {
-      display: flex;
-      gap: 1rem;
-      justify-content: center;
-      flex-wrap: wrap;
-      margin-bottom: 1rem;
-    }
-    
+
+    /* ─── Buttons ─────────────────────────────────────────────── */
     button {
-      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.85rem;
+      line-height: 1;
       border: none;
-      color: white;
-      padding: 0.8rem 1.5rem;
-      border-radius: 25px;
-      font-weight: bold;
+      border-radius: var(--radius-sm);
+      padding: 0.6rem 1rem;
+      color: #fff;
       cursor: pointer;
-      transition: transform 0.2s, box-shadow 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      white-space: nowrap;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, opacity 0.15s ease;
     }
-    
-    button:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 5px 15px rgba(0, 255, 136, 0.3);
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
     }
-    
+
+    button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
     button:disabled {
-      opacity: 0.5;
+      opacity: 0.45;
       cursor: not-allowed;
       transform: none;
       box-shadow: none;
     }
-    
-    .btn-secondary {
-      background: rgba(255, 255, 255, 0.1);
-      border: 2px solid var(--secondary);
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00c97b, #0091ff);
+      box-shadow: 0 6px 18px rgba(0, 201, 123, 0.28);
     }
-    
+
+    .btn-primary:hover:not(:disabled) {
+      box-shadow: 0 9px 24px rgba(0, 201, 123, 0.4);
+    }
+
     .btn-danger {
-      background: linear-gradient(135deg, #ff4444, #ff6b6b);
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      box-shadow: 0 6px 18px rgba(239, 68, 68, 0.28);
+    }
+
+    .btn-secondary {
+      background: var(--panel-3);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #262f3e;
     }
 
     .btn-record {
-      background: linear-gradient(135deg, var(--record), #ff6b6b);
+      background: linear-gradient(135deg, #ef4444, #f97316);
     }
 
     .btn-record.recording {
-      background: linear-gradient(135deg, #444, #666);
-      animation: none;
+      background: linear-gradient(135deg, #334155, #475569);
     }
 
-    .btn-record.recording:hover {
-      box-shadow: 0 5px 15px rgba(255, 68, 68, 0.3);
-    }
-    
     .btn-warning {
-      background: linear-gradient(135deg, var(--warning), #ff8c42);
-    }
-    
-    .stream-controls {
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 15px;
-      padding: 1.5rem;
-      margin: 1rem 0;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: linear-gradient(135deg, #f59e0b, #f97316);
     }
 
-    .stream-controls h3 {
-      margin-bottom: 1rem;
-    }
-    
-    .control-group {
+    /* ─── Action dock (transport) ─────────────────────────────── */
+    .action-bar {
       display: flex;
-      gap: 1rem;
-      justify-content: center;
       flex-wrap: wrap;
-      margin-bottom: 1rem;
+      gap: 0.6rem;
+      padding: 0.7rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
     }
-    
-    .control-label {
+
+    /* ─── Share card ──────────────────────────────────────────── */
+    .share-card {
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      gap: 0.8rem;
+      padding: 0.75rem 0.95rem;
+      background: linear-gradient(135deg, rgba(0, 224, 138, 0.09), rgba(59, 130, 246, 0.09));
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+    }
+
+    .share-text {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      min-width: 0;
+    }
+
+    .share-label {
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    #viewerUrl {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+      word-break: break-all;
+    }
+
+    #viewerUrl:hover {
+      text-decoration: underline;
+    }
+
+    /* ─── Device info ─────────────────────────────────────────── */
+    .device-info {
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-align: center;
+      padding: 0.1rem;
+    }
+
+    /* ─── Sidebar cards ───────────────────────────────────────── */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      min-width: 0;
+    }
+
+    .side-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.4rem 1rem;
+    }
+
+    .side-card > summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding: 0.75rem 0;
+      font-size: 0.92rem;
+      font-weight: 700;
+      user-select: none;
+    }
+
+    .side-card > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .side-card > summary .chev {
+      color: var(--muted);
+      font-size: 0.8rem;
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .side-card[open] > summary .chev {
+      transform: rotate(180deg);
+    }
+
+    .side-content {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      padding: 0.15rem 0 0.9rem;
+    }
+
+    /* ─── Segmented mode buttons ──────────────────────────────── */
+    .stream-mode-buttons {
+      display: flex;
       gap: 0.5rem;
-      padding: 0.5rem 1rem;
-      background: rgba(255, 255, 255, 0.1);
-      border-radius: 20px;
     }
-    
+
+    .mode-btn {
+      flex: 1;
+      background: var(--panel-3);
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 0.6rem 0.7rem;
+    }
+
+    .mode-btn:hover:not(.active):not(:disabled) {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #04140d;
+      box-shadow: 0 5px 16px rgba(0, 224, 138, 0.25);
+    }
+
+    .mode-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* ─── Fields / selects ────────────────────────────────────── */
+    .stream-controls {
+      display: block;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.65rem;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
     select {
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid var(--secondary);
-      color: white;
-      padding: 0.5rem;
-      border-radius: 10px;
-      min-width: 150px;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      background-color: var(--panel-2);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b95a7' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.65rem center;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.55rem 1.8rem 0.55rem 0.7rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: 0;
+      cursor: pointer;
     }
-    
-    .audio-controls {
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 15px;
-      padding: 1rem;
-      margin: 1rem 0;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+
+    select:focus {
+      outline: none;
+      border-color: var(--accent);
     }
-    
+
+    select:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* ─── Warnings ────────────────────────────────────────────── */
+    .camera-warning {
+      display: none;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #f7c66b;
+      border-radius: var(--radius-sm);
+      padding: 0.55rem 0.75rem;
+      font-size: 0.8rem;
+    }
+
+    .warning-banner {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 0.8rem;
+      font-size: 0.8rem;
+      color: #f7c66b;
+    }
+
+    .warning-banner.subtle {
+      background: rgba(59, 130, 246, 0.1);
+      border-color: rgba(59, 130, 246, 0.35);
+      color: #9cc2f5;
+    }
+
+    .warning-banner strong {
+      display: block;
+      margin-bottom: 0.2rem;
+    }
+
+    /* ─── Audio ───────────────────────────────────────────────── */
     .audio-toggle {
       display: flex;
       align-items: center;
-      gap: 1rem;
-      justify-content: center;
-      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.75rem;
     }
-    
+
+    .audio-status-text {
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
     .toggle-switch {
       position: relative;
       display: inline-block;
-      width: 60px;
-      height: 34px;
+      width: 52px;
+      height: 30px;
+      flex-shrink: 0;
     }
-    
+
     .toggle-switch input {
       opacity: 0;
       width: 0;
       height: 0;
     }
-    
+
     .slider {
       position: absolute;
+      inset: 0;
       cursor: pointer;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background-color: #ccc;
-      transition: .4s;
-      border-radius: 34px;
+      background-color: #3a4351;
+      border-radius: 30px;
+      transition: background-color 0.3s;
     }
-    
+
     .slider:before {
-      position: absolute;
       content: "";
-      height: 26px;
-      width: 26px;
+      position: absolute;
+      height: 22px;
+      width: 22px;
       left: 4px;
       bottom: 4px;
-      background-color: white;
-      transition: .4s;
+      background-color: #fff;
       border-radius: 50%;
+      transition: transform 0.3s;
     }
-    
+
     input:checked + .slider {
-      background-color: #00ff88;
+      background-color: var(--accent);
     }
-    
+
     input:checked + .slider:before {
-      transform: translateX(26px);
+      transform: translateX(22px);
     }
-    
+
     .audio-indicator {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 0.5rem;
-      padding: 0.5rem 1rem;
-      border-radius: 20px;
-      background: rgba(255, 255, 255, 0.1);
+      gap: 0.6rem;
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
     }
-    
+
     .audio-level {
-      width: 100px;
-      height: 20px;
-      background: rgba(255, 255, 255, 0.1);
-      border-radius: 10px;
+      flex: 1;
+      height: 8px;
+      background: var(--panel-3);
+      border-radius: 999px;
       overflow: hidden;
     }
-    
+
     .audio-level-bar {
       height: 100%;
-      background: linear-gradient(90deg, #00ff88, #0088ff);
       width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
       transition: width 0.1s;
     }
 
-    /* ─── Recording Panel ─── */
-    .recording-panel {
-      background: rgba(255, 68, 68, 0.07);
-      border: 1px solid rgba(255, 68, 68, 0.3);
-      border-radius: 15px;
-      padding: 1.5rem;
-      margin: 1rem 0;
-    }
-
-    .recording-panel h3 {
-      color: #ff8888;
-      margin-bottom: 1rem;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
+    /* ─── Recording ───────────────────────────────────────────── */
     .rec-settings {
       display: flex;
-      gap: 1rem;
-      justify-content: center;
-      flex-wrap: wrap;
-      margin-bottom: 1rem;
+      flex-direction: column;
+      gap: 0;
     }
 
     .rec-controls {
       display: flex;
-      gap: 1rem;
-      justify-content: center;
       flex-wrap: wrap;
-      margin-bottom: 1rem;
+      gap: 0.5rem;
+    }
+
+    .rec-controls button {
+      flex: 1;
+      min-width: 90px;
     }
 
     .rec-status {
-      text-align: center;
-      font-size: 0.9rem;
-      color: #aaa;
-      margin-bottom: 0.5rem;
-      min-height: 1.4rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      min-height: 1.2rem;
+      line-height: 1.35;
     }
 
     .rec-status.recording {
-      color: #ff8888;
-      font-weight: bold;
+      color: #ff9a9a;
+      font-weight: 700;
     }
 
-    /* Recordings list */
-    .recordings-list {
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 15px;
-      padding: 1.5rem;
-      margin-top: 2rem;
-    }
-
-    .recordings-list h3 {
-      color: var(--secondary);
-      margin-bottom: 1rem;
-    }
-
+    /* ─── Recordings list ─────────────────────────────────────── */
     #recordingsContainer {
       display: flex;
       flex-direction: column;
-      gap: 0.75rem;
+      gap: 0.6rem;
     }
 
     .recording-item {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 10px;
-      padding: 0.9rem 1.2rem;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.7rem 0.8rem;
       display: flex;
-      align-items: center;
-      gap: 1rem;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 0.55rem;
     }
 
     .recording-item-info {
-      flex: 1;
-      min-width: 150px;
+      min-width: 0;
     }
 
     .recording-item-name {
-      font-weight: bold;
-      font-size: 0.95rem;
-      margin-bottom: 0.2rem;
+      font-weight: 600;
+      font-size: 0.85rem;
+      margin-bottom: 0.15rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .recording-item-meta {
-      font-size: 0.8rem;
-      color: #aaa;
+      font-size: 0.72rem;
+      color: var(--muted);
     }
 
     .recording-item-actions {
       display: flex;
-      gap: 0.5rem;
-      flex-wrap: wrap;
+      gap: 0.4rem;
     }
 
     .recording-item-actions button {
-      padding: 0.4rem 0.9rem;
-      font-size: 0.8rem;
-      border-radius: 15px;
+      flex: 1;
+      padding: 0.42rem 0.5rem;
+      font-size: 0.72rem;
+      border-radius: 8px;
     }
 
     .btn-download {
-      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      background: linear-gradient(135deg, #00c97b, #0091ff);
     }
 
     .btn-preview {
-      background: rgba(255, 255, 255, 0.15);
-      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: var(--panel-3);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
     }
 
     .btn-delete-rec {
-      background: linear-gradient(135deg, #ff4444, #cc0000);
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
     }
 
     .empty-recordings {
       text-align: center;
-      color: #666;
-      padding: 1rem;
-      font-size: 0.9rem;
+      color: var(--muted);
+      padding: 0.6rem;
+      font-size: 0.8rem;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-sm);
     }
 
-    /* Preview modal */
+    /* ─── Viewers ─────────────────────────────────────────────── */
+    #viewersContainer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .viewer-badge {
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      color: #bcd6fb;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    /* ─── Preview modal ───────────────────────────────────────── */
     .preview-modal {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.85);
       z-index: 1000;
+      background: rgba(0, 0, 0, 0.88);
       align-items: center;
       justify-content: center;
       flex-direction: column;
+      gap: 1rem;
       padding: 1rem;
     }
 
@@ -518,276 +799,225 @@
       max-width: 90vw;
       max-height: 75vh;
       border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.2);
+      border: 1px solid var(--border-strong);
+      background: #000;
     }
 
     .preview-modal-close {
-      margin-top: 1rem;
       padding: 0.6rem 1.5rem;
-      background: rgba(255,255,255,0.15);
-      border: 1px solid rgba(255,255,255,0.3);
-      border-radius: 20px;
-      color: white;
+      background: var(--panel-3);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      color: var(--text);
+      font-weight: 700;
       cursor: pointer;
-      font-weight: bold;
-    }
-    
-    .viewers-list {
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 15px;
-      padding: 1.5rem;
-      margin-top: 2rem;
-    }
-    
-    .viewers-list h3 {
-      margin-bottom: 1rem;
-      color: var(--secondary);
-    }
-    
-    #viewersContainer {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-    }
-    
-    .viewer-badge {
-      background: rgba(0, 136, 255, 0.2);
-      border: 1px solid var(--secondary);
-      padding: 0.3rem 0.8rem;
-      border-radius: 15px;
-      font-size: 0.8rem;
-    }
-    
-    .stream-mode-buttons {
-      display: flex;
-      gap: 0.5rem;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-    
-    .mode-btn {
-      background: rgba(255, 255, 255, 0.1);
-      border: 2px solid transparent;
-      padding: 0.8rem 1.5rem;
-      border-radius: 25px;
-      color: white;
-      cursor: pointer;
-      transition: all 0.3s;
-    }
-    
-    .mode-btn.active {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: black;
-    }
-    
-    .mode-btn:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-    
-    .mode-btn:hover:not(.active):not(:disabled) {
-      border-color: var(--secondary);
-    }
-    
-    .warning-banner {
-      background: rgba(255, 107, 53, 0.2);
-      border: 1px solid var(--warning);
-      border-radius: 10px;
-      padding: 1rem;
-      margin: 1rem 0;
-      text-align: center;
-    }
-    
-    .warning-banner h4 {
-      color: var(--warning);
-      margin-bottom: 0.5rem;
-    }
-    
-    .device-info {
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 10px;
-      padding: 0.8rem;
-      margin: 0.5rem 0;
-      font-size: 0.9rem;
-      text-align: center;
     }
 
-    .camera-warning {
-      background: rgba(255, 193, 7, 0.2);
-      border: 1px solid #ffc107;
-      border-radius: 10px;
-      padding: 0.8rem;
-      margin: 0.5rem 0;
-      font-size: 0.9rem;
-      text-align: center;
-      display: none;
+    /* ─── Responsive ──────────────────────────────────────────── */
+    @media (max-width: 1000px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .topbar {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        padding: 0.6rem 0.9rem;
+      }
+      .brand-text h1 { font-size: 0.98rem; }
+      .topbar-right { width: 100%; }
+      .status-pill { flex: 1 1 0; min-width: 0; max-width: none; }
+      #statusText { max-width: none; }
+      .viewers-pill { flex: 0 0 auto; }
+      .action-bar button { flex: 1 1 100%; }
+      .share-card { flex-direction: column; align-items: stretch; }
+      .share-card #copyBtn { width: 100%; }
+      .video-container { aspect-ratio: 4 / 3; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>🎥 SecureCam Streamer</h1>
-      <p class="subtitle" id="subtitle">Secure, real-time video streaming</p>
-    </header>
-    
-    <div class="status-card">
-      <div class="status-indicator">
-        <div class="indicator-dot" id="statusDot"></div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">🎥</div>
+      <div class="brand-text">
+        <h1>SecureCam</h1>
+        <p class="subtitle" id="subtitle">Secure, real-time video streaming</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="status-pill">
+        <span class="indicator-dot" id="statusDot"></span>
         <span id="statusText">Detecting device capabilities...</span>
       </div>
-      
-      <div id="streamInfo" style="display: none;">
-        <div class="viewer-link">
-          <strong>Share this link with viewers:</strong><br>
-          <a id="viewerUrl" target="_blank"></a>
-        </div>
-        
-        <div class="viewers-count">
-          👁️ <span id="viewersCount">0</span> viewers connected
-        </div>
+      <div class="viewers-pill" title="Connected viewers">
+        <span>👁️</span><span id="viewersCount">0</span>
       </div>
     </div>
+  </header>
 
-    <div class="device-info" id="deviceInfo">
-      <span id="deviceType">Detecting device...</span>
-    </div>
+  <main class="layout">
+    <!-- ── Stage: live preview + transport ─────────────────────── -->
+    <section class="stage">
+      <div class="video-container" id="videoContainer">
+        <video id="video" autoplay playsinline muted></video>
 
-    <div class="camera-warning" id="cameraWarning">
-      <span>⚠️ Stop the stream first to switch cameras</span>
-    </div>
-
-    <div class="warning-banner" id="mobileWarning" style="display: none;">
-      <h4>📱 Mobile Device Detected</h4>
-      <p>Screen sharing is not available on mobile devices. Please use camera mode for streaming.</p>
-    </div>
-
-    <!-- Stream Mode Selection -->
-    <div class="stream-controls">
-      <h3>Stream Source</h3>
-      <div class="stream-mode-buttons">
-        <button class="mode-btn active" data-mode="camera" id="cameraModeBtn">📷 Camera</button>
-        <button class="mode-btn" data-mode="screen" id="screenModeBtn">🖥️ Screen Share</button>
-      </div>
-    </div>
-
-    <!-- Camera Controls -->
-    <div class="stream-controls" id="cameraControls">
-      <h3>Camera Settings</h3>
-      <div class="control-group">
-        <div class="control-label">
-          <span>Camera:</span>
-          <select id="cameraSelect">
-            <option value="">Select Camera...</option>
-          </select>
+        <div class="preview-placeholder" id="previewPlaceholder">
+          <span class="placeholder-icon">📷</span>
+          <p>Camera preview appears here</p>
         </div>
-        <div class="control-label">
-          <span>Resolution:</span>
-          <select id="resolutionSelect">
-            <option value="hd">HD (720p)</option>
-            <option value="fhd">Full HD (1080p)</option>
-            <option value="uhd">4K (UHD)</option>
-          </select>
-        </div>
-      </div>
-    </div>
 
-    <!-- Screen Share Controls -->
-    <div class="stream-controls" id="screenControls" style="display: none;">
-      <h3>Screen Share Settings</h3>
-      <div class="control-group">
-        <div class="control-label">
-          <span>Share:</span>
-          <select id="screenSourceSelect">
-            <option value="screen">Entire Screen</option>
-            <option value="window">Application Window</option>
-            <option value="tab">Browser Tab</option>
-          </select>
-        </div>
+        <div class="video-overlay" id="streamTypeOverlay">CAMERA</div>
+        <div class="rec-badge" id="recBadge"><span class="rec-dot"></span> REC</div>
+        <div class="rec-timer" id="recTimerOverlay">00:00:00</div>
       </div>
-      <div class="warning-banner" id="desktopWarning" style="display: none;">
-        <h4>💻 Desktop Feature</h4>
-        <p>Screen sharing works best on desktop browsers like Chrome, Firefox, or Edge.</p>
-      </div>
-    </div>
 
-    <!-- Audio Controls -->
-    <div class="audio-controls">
-      <div class="audio-toggle">
-        <span>Microphone:</span>
-        <label class="toggle-switch">
-          <input type="checkbox" id="audioToggle" checked>
-          <span class="slider"></span>
-        </label>
-        <span id="audioStatus">Enabled</span>
-        <div class="audio-indicator">
-          <span>Volume:</span>
-          <div class="audio-level">
-            <div class="audio-level-bar" id="audioLevel"></div>
+      <div class="action-bar">
+        <button id="startStreamBtn" class="btn-primary">🚀 Start Streaming</button>
+        <button id="stopStreamBtn" class="btn-danger" style="display: none;">⏹️ Stop Stream</button>
+        <button id="switchCameraBtn" class="btn-secondary">🔄 Switch Camera</button>
+        <button id="refreshCamerasBtn" class="btn-secondary">🔍 Refresh Cameras</button>
+      </div>
+
+      <div class="share-card" id="streamInfo" style="display: none;">
+        <div class="share-text">
+          <span class="share-label">Viewer link</span>
+          <a id="viewerUrl" target="_blank" rel="noopener"></a>
+        </div>
+        <button id="copyBtn" class="btn-secondary" disabled>📋 Copy Link</button>
+      </div>
+
+      <div class="device-info" id="deviceInfo">
+        <span id="deviceType">Detecting device...</span>
+      </div>
+    </section>
+
+    <!-- ── Sidebar: configuration ───────────────────────────────── -->
+    <aside class="sidebar">
+      <!-- Source -->
+      <details class="side-card">
+        <summary><span>🎛️ Stream Source</span><span class="chev">▾</span></summary>
+        <div class="side-content">
+          <div class="stream-mode-buttons">
+            <button class="mode-btn active" data-mode="camera" id="cameraModeBtn">📷 Camera</button>
+            <button class="mode-btn" data-mode="screen" id="screenModeBtn">🖥️ Screen</button>
+          </div>
+
+          <div class="camera-warning" id="cameraWarning">
+            ⚠️ Stop the stream first to switch cameras
+          </div>
+
+          <div class="warning-banner" id="mobileWarning" style="display: none;">
+            <strong>📱 Mobile device detected</strong>
+            Screen sharing isn’t available on mobile. Please use camera mode.
+          </div>
+
+          <!-- Camera controls -->
+          <div class="stream-controls" id="cameraControls">
+            <label class="field">
+              <span>Camera</span>
+              <select id="cameraSelect">
+                <option value="">Select Camera...</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Resolution</span>
+              <select id="resolutionSelect">
+                <option value="hd">HD (720p)</option>
+                <option value="fhd">Full HD (1080p)</option>
+                <option value="uhd">4K (UHD)</option>
+              </select>
+            </label>
+          </div>
+
+          <!-- Screen share controls -->
+          <div class="stream-controls" id="screenControls" style="display: none;">
+            <label class="field">
+              <span>Share</span>
+              <select id="screenSourceSelect">
+                <option value="screen">Entire Screen</option>
+                <option value="window">Application Window</option>
+                <option value="tab">Browser Tab</option>
+              </select>
+            </label>
+            <div class="warning-banner subtle" id="desktopWarning" style="display: none;">
+              🖥️ Best on desktop Chrome, Firefox or Edge.
+            </div>
           </div>
         </div>
-      </div>
-    </div>
+      </details>
 
-    <!-- ─── Recording Panel ─── -->
-    <div class="recording-panel">
-      <h3>⏺️ Recording</h3>
-      <div class="rec-settings">
-        <div class="control-label">
-          <span>Format:</span>
-          <select id="recordFormatSelect">
-            <option value="auto">Auto (best supported)</option>
-            <option value="webm">WebM (VP9)</option>
-            <option value="webm-vp8">WebM (VP8)</option>
-            <option value="mp4">MP4 (H.264)</option>
-          </select>
+      <!-- Audio -->
+      <details class="side-card">
+        <summary><span>🎤 Microphone</span><span class="chev">▾</span></summary>
+        <div class="side-content">
+          <div class="audio-toggle">
+            <span class="audio-status-text" id="audioStatus">Enabled</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="audioToggle" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="audio-indicator">
+            <span>Level</span>
+            <div class="audio-level"><div class="audio-level-bar" id="audioLevel"></div></div>
+          </div>
         </div>
-        <div class="control-label">
-          <span>Quality:</span>
-          <select id="recordQualitySelect">
-            <option value="high">High (8 Mbps)</option>
-            <option value="medium" selected>Medium (4 Mbps)</option>
-            <option value="low">Low (1.5 Mbps)</option>
-          </select>
-        </div>
-      </div>
-      <div class="rec-controls">
-        <button id="startRecordBtn" class="btn-record" disabled>⏺️ Start Recording</button>
-        <button id="stopRecordBtn" class="btn-record recording" disabled style="display:none;">⏹️ Stop Recording</button>
-        <button id="pauseRecordBtn" class="btn-secondary" disabled style="display:none;">⏸️ Pause</button>
-      </div>
-      <div class="rec-status" id="recStatus">Start a stream first, then begin recording.</div>
-    </div>
-    
-    <div class="video-container">
-      <div class="video-overlay" id="streamTypeOverlay">CAMERA</div>
-      <video id="video" autoplay playsinline muted></video>
-      <div class="rec-badge" id="recBadge"><div class="rec-dot"></div> REC</div>
-      <div class="rec-timer" id="recTimerOverlay">00:00:00</div>
-    </div>
-    
-    <div class="controls">
-      <button id="startStreamBtn" class="btn-primary">🚀 Start Streaming</button>
-      <button id="stopStreamBtn" class="btn-danger" style="display: none;">⏹️ Stop Stream</button>
-      <button id="copyBtn" disabled>📋 Copy Link</button>
-      <button id="switchCameraBtn" class="btn-secondary">🔄 Switch Camera</button>
-      <button id="refreshCamerasBtn" class="btn-secondary">🔍 Refresh Cameras</button>
-    </div>
+      </details>
 
-    <!-- Recordings Library -->
-    <div class="recordings-list">
-      <h3>📁 Saved Recordings</h3>
-      <div id="recordingsContainer">
-        <div class="empty-recordings">No recordings yet. Start a stream and hit Record.</div>
-      </div>
-    </div>
-    
-    <div class="viewers-list">
-      <h3>Connected Viewers</h3>
-      <div id="viewersContainer"></div>
-    </div>
-  </div>
+      <!-- Recording -->
+      <details class="side-card">
+        <summary><span>⏺️ Recording</span><span class="chev">▾</span></summary>
+        <div class="side-content">
+          <div class="rec-settings">
+            <label class="field">
+              <span>Format</span>
+              <select id="recordFormatSelect">
+                <option value="auto">Auto (best supported)</option>
+                <option value="webm">WebM (VP9)</option>
+                <option value="webm-vp8">WebM (VP8)</option>
+                <option value="mp4">MP4 (H.264)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Quality</span>
+              <select id="recordQualitySelect">
+                <option value="high">High (8 Mbps)</option>
+                <option value="medium" selected>Medium (4 Mbps)</option>
+                <option value="low">Low (1.5 Mbps)</option>
+              </select>
+            </label>
+          </div>
+          <div class="rec-controls">
+            <button id="startRecordBtn" class="btn-record" disabled>⏺️ Record</button>
+            <button id="stopRecordBtn" class="btn-record recording" disabled style="display:none;">⏹️ Stop</button>
+            <button id="pauseRecordBtn" class="btn-secondary" disabled style="display:none;">⏸️ Pause</button>
+          </div>
+          <div class="rec-status" id="recStatus">Start a stream first, then begin recording.</div>
+        </div>
+      </details>
+
+      <!-- Saved recordings -->
+      <details class="side-card">
+        <summary><span>📁 Saved Recordings</span><span class="chev">▾</span></summary>
+        <div class="side-content">
+          <div id="recordingsContainer">
+            <div class="empty-recordings">No recordings yet. Start a stream and hit Record.</div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Connected viewers -->
+      <details class="side-card">
+        <summary><span>👥 Connected Viewers</span><span class="chev">▾</span></summary>
+        <div class="side-content">
+          <div id="viewersContainer"></div>
+        </div>
+      </details>
+    </aside>
+  </main>
 
   <!-- Preview Modal -->
   <div class="preview-modal" id="previewModal">
@@ -811,6 +1041,8 @@
 
     // ─── DOM refs ──────────────────────────────────────────────────────────────
     const video = document.getElementById("video");
+    const videoContainer = document.getElementById("videoContainer");
+    const previewPlaceholder = document.getElementById("previewPlaceholder");
     const statusText = document.getElementById("statusText");
     const statusDot = document.getElementById("statusDot");
     const viewerUrl = document.getElementById("viewerUrl");
@@ -1241,6 +1473,13 @@
     function updateViewersDisplay() {
       viewersCount.textContent = connectedViewers.size;
       viewersContainer.innerHTML = '';
+      if (connectedViewers.size === 0) {
+        const hint = document.createElement('div');
+        hint.className = 'empty-recordings';
+        hint.textContent = 'No viewers connected.';
+        viewersContainer.appendChild(hint);
+        return;
+      }
       connectedViewers.forEach(viewerId => {
         const badge = document.createElement('div');
         badge.className = 'viewer-badge';
@@ -1408,6 +1647,8 @@
       });
       video.srcObject = stream;
       currentStream = stream;
+      videoContainer.classList.remove('screen');
+      if (previewPlaceholder) previewPlaceholder.style.display = 'none';
       streamTypeOverlay.textContent = 'CAMERA';
       setupAudioVisualization(stream);
       updateStatus("Camera started. Ready to stream!", false);
@@ -1438,6 +1679,8 @@
       }
       video.srcObject = stream;
       currentStream = stream;
+      videoContainer.classList.add('screen');
+      if (previewPlaceholder) previewPlaceholder.style.display = 'none';
       streamTypeOverlay.textContent = 'SCREEN SHARE';
       setupAudioVisualization(stream);
       updateStatus("Screen share started. Ready to stream!", false);
@@ -1596,6 +1839,8 @@
       if (currentStream) { currentStream.getTracks().forEach(track => track.stop()); currentStream = null; }
       if (audioContext) { audioContext.close(); audioContext = null; }
       video.srcObject = null;
+      videoContainer.classList.remove('screen');
+      if (previewPlaceholder) previewPlaceholder.style.display = 'flex';
       startStreamBtn.disabled = false;
       stopStreamBtn.style.display = 'none';
       startStreamBtn.style.display = 'block';
@@ -1680,7 +1925,7 @@
         if (msg.type === "stream-info") {
           viewerUrl.href = msg.viewerUrl;
           viewerUrl.textContent = msg.viewerUrl;
-          streamInfo.style.display = 'block';
+          streamInfo.style.display = 'flex';
           copyBtn.disabled = false;
           updateStatus("✅ Stream is live! Share the link below.", true);
         } else if (msg.type === "viewer-joined") {
@@ -1720,6 +1965,13 @@
           const viewerPc = peerConnections.get(msg.viewerId);
           if (!viewerPc) return;
           try { await viewerPc.addIceCandidate(new RTCIceCandidate(msg.candidate)); } catch (e) { console.warn("Add ICE candidate error:", e); }
+        } else if (msg.type === "viewer-left") {
+          // A viewer disconnected — drop their peer connection and update the count.
+          const viewerId = msg.viewerId;
+          connectedViewers.delete(viewerId);
+          const viewerPc = peerConnections.get(viewerId);
+          if (viewerPc) { viewerPc.close(); peerConnections.delete(viewerId); }
+          updateViewersDisplay();
         }
       };
 
@@ -1780,6 +2032,17 @@
     // ─── Init ──────────────────────────────────────────────────────────────────
     async function initialize() {
       detectDevice();
+
+      // Open sidebar sections on wide screens, keep them collapsed on mobile
+      // so the preview stays the focus of the page.
+      const wideMq = window.matchMedia('(min-width: 1001px)');
+      const syncSideCards = (isWide) => {
+        document.querySelectorAll('details.side-card').forEach(d => { d.open = isWide; });
+      };
+      syncSideCards(wideMq.matches);
+      wideMq.addEventListener('change', (e) => syncSideCards(e.matches));
+
+      updateViewersDisplay();
       const cameraCount = await getCameras();
       if (isMobileDevice) {
         if (cameraCount === 0) updateStatus("📱 Mobile: Grant camera permission to see all cameras", false);
