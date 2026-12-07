@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SecureCam Viewer</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0a0d13">
+  <link rel="icon" type="image/png" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SecureCam">
   <style>
     :root {
       --bg: #0a0d13;
@@ -445,6 +452,75 @@
       font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
     }
 
+    /* ─── Tap-for-sound prompt ────────────────────────────────── */
+    .sound-prompt {
+      position: absolute;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      padding: 0.6rem 1.1rem;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.72);
+      border: 1px solid var(--border-strong);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      backdrop-filter: blur(6px);
+      animation: soundPulse 1.8s infinite;
+    }
+
+    .sound-prompt:hover {
+      background: rgba(0, 0, 0, 0.85);
+      transform: translateX(-50%) translateY(-1px);
+    }
+
+    @keyframes soundPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0, 224, 138, 0.35); }
+      50% { box-shadow: 0 0 0 8px rgba(0, 224, 138, 0); }
+    }
+
+    /* ─── Join form (shown when no stream ID is in the URL) ───── */
+    .join-card {
+      display: none;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+    }
+
+    .join-card .join-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.55rem;
+    }
+
+    .join-row { display: flex; gap: 0.55rem; }
+
+    #joinInput {
+      flex: 1;
+      min-width: 0;
+      font: inherit;
+      font-size: 0.88rem;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.7rem 0.85rem;
+    }
+    #joinInput:focus { outline: none; border-color: var(--accent); }
+    #joinInput::placeholder { color: #6b7484; }
+
+    #joinHint { font-size: 0.78rem; color: var(--muted); margin-top: 0.55rem; }
+    #joinHint.error { color: #ff9a9a; }
+
     /* ─── Responsive ──────────────────────────────────────────── */
     @media (max-width: 1000px) {
       .layout {
@@ -464,6 +540,8 @@
       #statusText { max-width: none; }
       .action-bar button { flex: 1 1 100%; }
       .video-container { aspect-ratio: 4 / 3; }
+      .join-row { flex-direction: column; }
+      .join-row .btn { width: 100%; }
     }
   </style>
 </head>
@@ -494,6 +572,7 @@
           <p>Waiting for video stream…</p>
         </div>
         <div class="video-overlay">LIVE</div>
+        <button id="soundPrompt" class="sound-prompt" type="button" style="display: none;">🔊 Tap for sound</button>
       </div>
 
       <div class="action-bar">
@@ -503,6 +582,16 @@
       </div>
 
       <div class="error-message" id="errorMessage"></div>
+
+      <div class="join-card" id="joinForm">
+        <label class="join-label" for="joinInput">Join a stream</label>
+        <div class="join-row">
+          <input id="joinInput" type="text" autocomplete="off" spellcheck="false"
+                 placeholder="Paste viewer link or stream ID">
+          <button id="joinBtn" class="btn-primary" type="button">Join</button>
+        </div>
+        <p id="joinHint">Paste the viewer link the streamer shared, or just the stream ID.</p>
+      </div>
     </section>
 
     <!-- ── Sidebar: playback + connection ───────────────────────── -->
@@ -562,11 +651,17 @@
     const volumeSlider = document.getElementById("volumeSlider");
     const volumeValue = document.getElementById("volumeValue");
     const audioStatus = document.getElementById("audioStatus");
+    const soundPrompt = document.getElementById("soundPrompt");
+    const joinForm = document.getElementById("joinForm");
+    const joinInput = document.getElementById("joinInput");
+    const joinBtn = document.getElementById("joinBtn");
+    const joinHint = document.getElementById("joinHint");
 
     let socket;
     let pc;
     let streamId;
     let pendingCandidates = []; // queue ICE candidates that arrive before setRemoteDescription
+    let playbackStarted = false; // playback is started once per connection (not per track)
 
     // Update status display
     function updateStatus(message, state = 'connecting') {
@@ -580,8 +675,10 @@
         const streams = video.srcObject.getTracks();
         const audioTracks = streams.filter(track => track.kind === 'audio');
         if (audioTracks.length > 0) {
-          audioTrackInfo.textContent = `Audio: ${audioTracks[0].enabled ? 'Active' : 'Muted'}`;
-          audioStatus.textContent = 'Connected';
+          const audible = audioTracks[0].enabled && !video.muted;
+          audioTrackInfo.textContent = `Audio: ${audible ? 'Active' : 'Muted'}`;
+          audioStatus.textContent = video.muted ? 'Tap for sound' : 'Connected';
+          if (video.muted && soundPrompt) soundPrompt.style.display = 'inline-flex';
         } else {
           audioTrackInfo.textContent = 'Audio: No track';
           audioStatus.textContent = 'No audio';
@@ -601,26 +698,111 @@
       errorMessage.style.display = 'none';
     }
 
-    // Volume control
+    // ─── Playback (autoplay-safe) ─────────────────────────────────────────────
+    // Browsers block autoplay WITH sound until the user interacts. If we just
+    // set muted=false and rely on autoplay, the viewer gets a black/static
+    // screen until they click something. So: try sound first, and if blocked,
+    // start muted (video plays immediately) and show a "Tap for sound" button.
+    function startPlayback() {
+      if (!video.srcObject) return;
+      video.volume = volumeSlider.value / 100;
+      video.muted = false;
+
+      const attempt = video.play();
+      if (attempt && attempt.catch) {
+        attempt.catch(() => {
+          video.muted = true;
+          if (soundPrompt) soundPrompt.style.display = 'inline-flex';
+          audioStatus.textContent = 'Tap for sound';
+          const mutedAttempt = video.play();
+          if (mutedAttempt && mutedAttempt.catch) mutedAttempt.catch(() => {});
+        });
+      } else if (soundPrompt) {
+        soundPrompt.style.display = 'none';
+      }
+    }
+
+    // Tap to enable audio
+    soundPrompt.addEventListener('click', async () => {
+      video.muted = false;
+      try { await video.play(); } catch (e) {}
+      soundPrompt.style.display = 'none';
+      audioStatus.textContent = 'Connected';
+    });
+
+    // Volume control — dragging the slider is a gesture too, so it also unmutes.
     volumeSlider.addEventListener('input', (e) => {
       const volume = e.target.value / 100;
       video.volume = volume;
       volumeValue.textContent = e.target.value + '%';
+      if (video.muted) {
+        video.muted = false;
+        if (soundPrompt) soundPrompt.style.display = 'none';
+        video.play().catch(() => {});
+      }
+    });
+
+    // ─── Join form: accept a full viewer link OR a bare stream ID ─────────────
+    function resolveStreamTarget(raw) {
+      raw = (raw || "").trim();
+      if (!raw) return null;
+
+      let url = null;
+      try { url = new URL(raw, window.location.href); } catch (e) { url = null; }
+      if (url) {
+        const s = url.searchParams.get("stream");
+        if (s) return { id: s, url: url.href };
+      }
+
+      const m = raw.match(/[?&]stream=([^&#\s]+)/i);
+      if (m) return { id: decodeURIComponent(m[1]) };
+
+      if (/^[A-Za-z0-9._-]{6,}$/.test(raw)) return { id: raw };
+      return null;
+    }
+
+    function joinFromForm() {
+      const target = resolveStreamTarget(joinInput.value);
+      if (!target) {
+        joinHint.textContent = "That doesn’t look like a valid viewer link or stream ID.";
+        joinHint.classList.add("error");
+        joinInput.focus();
+        return;
+      }
+      joinHint.classList.remove("error");
+      if (target.url) {
+        window.location.href = target.url;
+      } else {
+        window.location.href = "viewer.html?stream=" + encodeURIComponent(target.id);
+      }
+    }
+
+    joinBtn.addEventListener("click", joinFromForm);
+    joinInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") joinFromForm();
     });
 
     // Initialize connection
     function initConnection() {
       hideError();
+      playbackStarted = false;
       updateStatus('Connecting to stream...', 'connecting');
       
       const params = new URLSearchParams(window.location.search);
       streamId = params.get("stream");
       
       if (!streamId) {
-        showError("❌ Missing stream ID in URL. Please check the link.");
+        // No stream in the URL — let the user paste a viewer link or stream ID.
+        hideError();
+        updateStatus('Enter a viewer link to join', 'connecting');
+        if (joinForm) {
+          joinForm.style.display = 'block';
+          if (joinInput) joinInput.focus();
+        }
         return;
       }
 
+      if (joinForm) joinForm.style.display = 'none';
       streamIdElement.textContent = streamId;
       connectionInfo.style.display = 'block';
 
@@ -659,11 +841,14 @@
                 video.srcObject = e.streams[0];
                 videoPlaceholder.style.display = 'none';
                 video.style.display = 'block';
-                
-                // Enable audio playback
-                video.muted = false;
-                video.volume = volumeSlider.value / 100;
-                
+
+                // Start playback once per connection (video + audio arrive as
+                // separate track events on the same stream).
+                if (!playbackStarted) {
+                  playbackStarted = true;
+                  startPlayback();
+                }
+
                 updateStatus('✅ Connected to stream!', 'streaming');
                 updateAudioTrackInfo();
                 
@@ -764,6 +949,7 @@
       pendingCandidates = [];
       video.style.display = 'none';
       videoPlaceholder.style.display = 'block';
+      if (soundPrompt) soundPrompt.style.display = 'none';
       video.srcObject = null;
       initConnection();
     });
@@ -789,6 +975,7 @@
       video.srcObject = null;
       video.style.display = 'none';
       videoPlaceholder.style.display = 'block';
+      if (soundPrompt) soundPrompt.style.display = 'none';
       updateStatus('You left the stream.', 'connecting');
       // Navigate back to the frontend home page
       window.location.href = FRONTEND_URL;
@@ -804,6 +991,13 @@
       syncSideCards(wideMq.matches);
       wideMq.addEventListener('change', (e) => syncSideCards(e.matches));
     })();
+
+    // ─── Service worker (installable app + offline shell) ─────────────────────
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
 
     // Start the connection
     initConnection();

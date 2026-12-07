@@ -3,135 +3,341 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SecureCam - Secure Video Streaming</title>
+  <title>SecureCam — Secure Live Video</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0a0d13">
+  <link rel="icon" type="image/png" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SecureCam">
   <style>
     :root {
-      --primary: #00ff88;
-      --secondary: #0088ff;
-      --dark: #0a0a0a;
-      --light: #ffffff;
+      --bg: #0a0d13;
+      --panel: #11151d;
+      --panel-2: #171d28;
+      --panel-3: #1d2431;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #e8ecf3;
+      --muted: #8b95a7;
+      --accent: #00e08a;
+      --accent-2: #3b82f6;
+      --radius: 16px;
+      --radius-sm: 10px;
     }
-    
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-    
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
     body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: linear-gradient(135deg, var(--dark) 0%, #1a1a1a 100%);
-      color: var(--light);
+      font-family: 'Segoe UI', system-ui, -apple-system, Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1100px 520px at 12% -12%, rgba(0, 224, 138, 0.10), transparent 60%),
+        radial-gradient(1000px 500px at 100% 0%, rgba(59, 130, 246, 0.10), transparent 55%),
+        var(--bg);
       min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
       display: flex;
       align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    
-    .container {
-      text-align: center;
-      max-width: 600px;
-      padding: 2rem;
-    }
-    
-    h1 {
-      font-size: 3rem;
-      margin-bottom: 1rem;
-      background: linear-gradient(90deg, var(--primary), var(--secondary));
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-    
-    .subtitle {
-      color: #cccccc;
-      font-size: 1.2rem;
-      margin-bottom: 3rem;
-    }
-    
-    .buttons {
-      display: flex;
+      justify-content: space-between;
       gap: 1rem;
-      justify-content: center;
-      flex-wrap: wrap;
-      margin-bottom: 3rem;
+      padding: 0.7rem clamp(0.9rem, 3vw, 2rem);
+      border-bottom: 1px solid var(--border);
     }
-    
-    .btn {
-      display: inline-block;
-      padding: 1rem 2rem;
-      border-radius: 50px;
-      text-decoration: none;
-      font-weight: bold;
-      font-size: 1.1rem;
-      transition: transform 0.2s, box-shadow 0.2s;
-      min-width: 200px;
+
+    .brand { display: flex; align-items: center; gap: 0.65rem; }
+
+    .brand .logo {
+      width: 38px; height: 38px;
+      border-radius: 11px;
+      display: grid; place-items: center;
+      font-size: 1.15rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 6px 18px rgba(0, 224, 138, 0.25);
     }
-    
-    .btn-primary {
-      background: linear-gradient(135deg, var(--primary), var(--secondary));
-      color: white;
+
+    .brand h1 {
+      font-size: 1.05rem; font-weight: 700;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
     }
-    
-    .btn-secondary {
-      background: rgba(255, 255, 255, 0.1);
-      color: white;
-      border: 2px solid var(--secondary);
+
+    button, .btn {
+      font: inherit; font-weight: 600; font-size: 0.88rem; line-height: 1;
+      border: none; border-radius: var(--radius-sm);
+      padding: 0.75rem 1.15rem; color: #fff; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+      text-decoration: none; white-space: nowrap;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
     }
-    
-    .btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 25px rgba(0, 255, 136, 0.3);
+    button:hover, .btn:hover { transform: translateY(-1px); }
+
+    .btn-primary { background: linear-gradient(135deg, #00c97b, #0091ff); box-shadow: 0 6px 18px rgba(0, 201, 123, 0.28); }
+    .btn-secondary { background: var(--panel-3); color: var(--text); border: 1px solid var(--border-strong); }
+    .btn-secondary:hover { background: #262f3e; }
+
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: clamp(2rem, 7vw, 4.5rem) 1.2rem 3rem;
+      text-align: center;
     }
-    
+
+    .hero h2 {
+      font-size: clamp(2.2rem, 7vw, 3.4rem);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      margin-bottom: 0.8rem;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: clamp(0.95rem, 2.6vw, 1.1rem);
+      max-width: 30rem;
+      margin: 0 auto 2rem;
+      line-height: 1.5;
+    }
+
+    .actions {
+      display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;
+      margin-bottom: 2.2rem;
+    }
+    .actions .btn { min-width: 190px; }
+
+    .join-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem;
+      text-align: left;
+      margin-bottom: 2.4rem;
+    }
+
+    .join-card .join-label {
+      display: block;
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 0.55rem;
+    }
+
+    .join-row { display: flex; gap: 0.55rem; }
+
+    #joinInput {
+      flex: 1; min-width: 0;
+      font: inherit; font-size: 0.88rem;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.7rem 0.85rem;
+    }
+    #joinInput:focus { outline: none; border-color: var(--accent); }
+    #joinInput::placeholder { color: #6b7484; }
+
+    #joinHint { font-size: 0.78rem; color: var(--muted); margin-top: 0.55rem; }
+    #joinHint.error { color: #ff9a9a; }
+
     .features {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 1rem;
-      margin-top: 2rem;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 0.7rem;
+      margin-bottom: 2.4rem;
     }
-    
+
     .feature {
-      background: rgba(255, 255, 255, 0.05);
-      padding: 1rem;
-      border-radius: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.85rem 0.5rem;
+      font-size: 0.82rem;
+      color: var(--text);
+    }
+    .feature span { display: block; font-size: 1.3rem; margin-bottom: 0.35rem; }
+
+    .how {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.2rem 1.3rem;
+      text-align: left;
+    }
+    .how h3 { font-size: 0.95rem; margin-bottom: 0.7rem; }
+    .how ol { margin-left: 1.1rem; color: var(--muted); font-size: 0.86rem; line-height: 1.8; }
+
+    #installHint {
+      display: none;
+      max-width: 760px;
+      margin: 1rem auto 0;
+      padding: 0.7rem 1rem;
+      border-radius: var(--radius-sm);
+      background: var(--panel);
+      border: 1px solid var(--border-strong);
+      color: var(--muted);
+      font-size: 0.82rem;
       text-align: center;
     }
-    
-    .info {
-      background: rgba(255, 255, 255, 0.05);
-      padding: 1.5rem;
-      border-radius: 15px;
-      margin-top: 2rem;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+
+    @media (max-width: 560px) {
+      .join-row { flex-direction: column; }
+      .join-row .btn { width: 100%; }
+      .actions .btn { width: 100%; min-width: 0; }
+      .brand h1 { display: none; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>🎥 SecureCam</h1>
-    <p class="subtitle">Secure, real-time peer-to-peer video streaming with audio</p>
-    
-    <div class="buttons">
-      <a href="/streamer" class="btn btn-primary">🎤 Start Streaming</a>
-      <a href="/viewer" class="btn btn-secondary">👀 Join as Viewer</a>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">🎥</div>
+      <h1>SecureCam</h1>
     </div>
-    
-    <div class="features">
-      <div class="feature">🔒 Secure</div>
-      <div class="feature">⚡ Real-time</div>
-      <div class="feature">🎯 P2P</div>
-      <div class="feature">🎤 Audio</div>
-    </div>
-    
-    <div class="info">
-      <h3>How to use:</h3>
-      <p>1. Click "Start Streaming" to create a private stream</p>
-      <p>2. Share the generated link with viewers</p>
-      <p>3. Viewers click the link to watch and listen</p>
-      <p><strong>Each stream is completely private and isolated!</strong></p>
-    </div>
+    <button id="installBtn" class="btn-secondary">⬇️ Install App</button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h2>Secure live video, anywhere</h2>
+      <p>Stream your camera or screen in real time, privately, to any device. Start a stream or join one with a link.</p>
+
+      <div class="actions">
+        <a class="btn btn-primary" href="streamer.html">🚀 Start Streaming</a>
+        <button class="btn btn-secondary" id="goJoinBtn" type="button">👀 Join as Viewer</button>
+      </div>
+
+      <div class="join-card">
+        <label class="join-label" for="joinInput">Join as viewer</label>
+        <div class="join-row">
+          <input id="joinInput" type="text" autocomplete="off" spellcheck="false"
+                 placeholder="Paste viewer link or stream ID">
+          <button id="joinBtn" class="btn btn-primary" type="button">Join</button>
+        </div>
+        <p id="joinHint">Paste the link the streamer shared, or just the stream ID.</p>
+      </div>
+
+      <div class="features">
+        <div class="feature"><span>🔒</span>Private</div>
+        <div class="feature"><span>⚡</span>Real-time</div>
+        <div class="feature"><span>🎯</span>Peer-to-peer</div>
+        <div class="feature"><span>🎤</span>With audio</div>
+      </div>
+
+      <div class="how">
+        <h3>How it works</h3>
+        <ol>
+          <li>Tap <strong>Start Streaming</strong> and allow camera/microphone access.</li>
+          <li>Share the generated viewer link with anyone you want to watch.</li>
+          <li>Viewers paste the link here (or open it directly) to watch and listen.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <div id="installHint">
+    To install: open your browser menu and choose <strong>Add to Home screen</strong> (or <strong>Install app</strong>).
   </div>
+
+  <script>
+    // ─── Resolve a pasted viewer link OR a raw stream ID ──────────────────────
+    function resolveStreamTarget(raw) {
+      raw = (raw || "").trim();
+      if (!raw) return null;
+
+      // Try to parse as a URL (absolute or relative).
+      let url = null;
+      try { url = new URL(raw, window.location.href); } catch (e) { url = null; }
+
+      if (url) {
+        const s = url.searchParams.get("stream");
+        if (s) return { id: s, url: url.href };
+      }
+
+      // Extract ?stream=... from a non-parseable fragment.
+      const m = raw.match(/[?&]stream=([^&#\s]+)/i);
+      if (m) return { id: decodeURIComponent(m[1]) };
+
+      // A bare stream ID (UUID-like).
+      if (/^[A-Za-z0-9._-]{6,}$/.test(raw)) return { id: raw };
+
+      return null;
+    }
+
+    function goToStream() {
+      const input = document.getElementById("joinInput");
+      const hint = document.getElementById("joinHint");
+      const target = resolveStreamTarget(input.value);
+
+      if (!target) {
+        hint.textContent = "That doesn’t look like a valid viewer link or stream ID.";
+        hint.classList.add("error");
+        input.focus();
+        return;
+      }
+      hint.classList.remove("error");
+
+      if (target.url) {
+        window.location.href = target.url;
+      } else {
+        window.location.href = "viewer.html?stream=" + encodeURIComponent(target.id);
+      }
+    }
+
+    document.getElementById("joinBtn").addEventListener("click", goToStream);
+    document.getElementById("joinInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") goToStream();
+    });
+    document.getElementById("goJoinBtn").addEventListener("click", () => {
+      const input = document.getElementById("joinInput");
+      input.scrollIntoView({ behavior: "smooth", block: "center" });
+      input.focus();
+    });
+
+    // ─── PWA install ──────────────────────────────────────────────────────────
+    const installBtn = document.getElementById("installBtn");
+    const installHint = document.getElementById("installHint");
+    let deferredPrompt = null;
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredPrompt = null;
+      installBtn.textContent = "✓ Installed";
+      installBtn.disabled = true;
+    });
+
+    installBtn.addEventListener("click", async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice && choice.outcome === "accepted") {
+          installBtn.textContent = "✓ Installed";
+          installBtn.disabled = true;
+        }
+        deferredPrompt = null;
+      } else {
+        // No programmatic prompt available (iOS Safari or already installed).
+        installHint.style.display = installHint.style.display === "block" ? "none" : "block";
+      }
+    });
+
+    if (window.matchMedia("(display-mode: standalone)").matches) {
+      installBtn.textContent = "✓ Installed";
+      installBtn.disabled = true;
+    }
+
+    // ─── Service worker ───────────────────────────────────────────────────────
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>
