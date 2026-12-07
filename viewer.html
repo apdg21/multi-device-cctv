@@ -6,278 +6,536 @@
   <title>SecureCam Viewer</title>
   <style>
     :root {
-      --primary: #0088ff;
-      --secondary: #00ff88;
-      --dark: #0a0a0a;
-      --darker: #050505;
-      --light: #ffffff;
-      --gray: #444444;
+      --bg: #0a0d13;
+      --panel: #11151d;
+      --panel-2: #171d28;
+      --panel-3: #1d2431;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #e8ecf3;
+      --muted: #8b95a7;
+      --accent: #00e08a;
+      --accent-2: #3b82f6;
+      --danger: #ef4444;
+      --danger-2: #b91c1c;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
     }
-    
+
     * {
       margin: 0;
       padding: 0;
       box-sizing: border-box;
     }
-    
+
     body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: linear-gradient(135deg, var(--darker) 0%, var(--dark) 100%);
-      color: var(--light);
+      font-family: 'Segoe UI', system-ui, -apple-system, Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1100px 520px at 12% -12%, rgba(59, 130, 246, 0.10), transparent 60%),
+        radial-gradient(1000px 500px at 100% 0%, rgba(0, 224, 138, 0.09), transparent 55%),
+        var(--bg);
       min-height: 100vh;
-      padding: 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ─── Top bar ─────────────────────────────────────────────── */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.65rem clamp(0.9rem, 3vw, 2rem);
+      background: rgba(10, 13, 19, 0.82);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      min-width: 0;
+    }
+
+    .brand .logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      font-size: 1.15rem;
+      background: linear-gradient(135deg, var(--accent-2), var(--accent));
+      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+      min-width: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, var(--accent-2), var(--accent));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      white-space: nowrap;
+    }
+
+    .subtitle {
+      font-size: 0.72rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      min-width: 0;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--text);
+      min-width: 0;
+    }
+
+    #statusText {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 46vw;
+    }
+
+    .indicator-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--danger);
+      flex-shrink: 0;
+      animation: pulse 2s infinite;
+    }
+
+    .indicator-dot.connected {
+      background: var(--accent-2);
+    }
+
+    .indicator-dot.streaming {
+      background: var(--accent);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    /* ─── Layout ──────────────────────────────────────────────── */
+    .layout {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: clamp(0.9rem, 2.6vw, 1.9rem);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: clamp(1rem, 2.4vw, 1.6rem);
+      align-items: start;
+    }
+
+    .stage {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      min-width: 0;
+    }
+
+    /* ─── Video ───────────────────────────────────────────────── */
+    .video-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .video-container video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      background: #000;
+    }
+
+    .video-placeholder {
+      position: absolute;
+      inset: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-    }
-    
-    .container {
-      max-width: 1000px;
-      width: 100%;
+      gap: 0.6rem;
+      color: var(--muted);
+      background: radial-gradient(circle at 50% 38%, #10151d, #05070b);
       text-align: center;
-    }
-    
-    header {
-      margin-bottom: 2rem;
       padding: 1rem;
+      font-size: 0.9rem;
     }
-    
-    h1 {
-      font-size: 2.5rem;
-      margin-bottom: 0.5rem;
-      background: linear-gradient(90deg, var(--primary), var(--secondary));
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
+
+    .video-placeholder .placeholder-icon {
+      font-size: 2.1rem;
+      opacity: 0.7;
     }
-    
-    .subtitle {
-      color: #cccccc;
-      font-size: 1.1rem;
-    }
-    
-    .status-card {
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 15px;
-      padding: 1.5rem;
-      margin-bottom: 2rem;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      backdrop-filter: blur(10px);
-    }
-    
-    .status-indicator {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.5rem 1rem;
-      border-radius: 25px;
-      background: rgba(255, 255, 255, 0.1);
-      margin-bottom: 1rem;
-    }
-    
-    .indicator-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #ff4444;
-      animation: pulse 2s infinite;
-    }
-    
-    .indicator-dot.connected {
-      background: var(--primary);
-    }
-    
-    .indicator-dot.streaming {
-      background: var(--secondary);
-    }
-    
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.5; }
-    }
-    
-    .video-container {
-      position: relative;
-      border-radius: 15px;
-      overflow: hidden;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-      margin-bottom: 2rem;
-      background: #000;
-      min-height: 400px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    
-    video {
-      width: 100%;
-      max-width: 900px;
-      display: block;
-    }
-    
+
     .video-overlay {
       position: absolute;
-      top: 15px;
-      left: 15px;
-      background: rgba(255, 0, 0, 0.8);
-      padding: 0.5rem 1rem;
-      border-radius: 20px;
-      font-size: 0.9rem;
-      font-weight: bold;
+      top: 12px;
+      left: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      backdrop-filter: blur(6px);
+      color: #fff;
     }
-    
-    .video-placeholder {
-      color: #666;
-      font-size: 1.2rem;
-      padding: 2rem;
+
+    .video-overlay::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fff;
+      animation: pulse 1.4s infinite;
     }
-    
-    .connection-info {
-      background: rgba(0, 136, 255, 0.1);
-      border: 1px solid var(--primary);
-      border-radius: 10px;
-      padding: 1rem;
-      margin: 1rem 0;
-      font-family: monospace;
-      font-size: 0.9rem;
-    }
-    
-    .controls {
-      display: flex;
-      gap: 1rem;
-      justify-content: center;
-      flex-wrap: wrap;
-      margin-top: 1rem;
-    }
-    
+
+    /* ─── Buttons ─────────────────────────────────────────────── */
     button {
-      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.85rem;
+      line-height: 1;
       border: none;
-      color: white;
-      padding: 0.8rem 1.5rem;
-      border-radius: 25px;
-      font-weight: bold;
+      border-radius: var(--radius-sm);
+      padding: 0.6rem 1rem;
+      color: #fff;
       cursor: pointer;
-      transition: transform 0.2s, box-shadow 0.2s;
-    }
-    
-    button:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 5px 15px rgba(0, 136, 255, 0.3);
-    }
-    
-    .error-message {
-      background: rgba(255, 0, 0, 0.1);
-      border: 1px solid #ff4444;
-      border-radius: 10px;
-      padding: 1rem;
-      margin: 1rem 0;
-      color: #ff8888;
-    }
-    
-    .stats {
-      display: flex;
+      display: inline-flex;
+      align-items: center;
       justify-content: center;
-      gap: 2rem;
-      margin-top: 1rem;
+      gap: 0.45rem;
+      white-space: nowrap;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00c97b, #0091ff);
+      box-shadow: 0 6px 18px rgba(0, 201, 123, 0.28);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      box-shadow: 0 9px 24px rgba(0, 201, 123, 0.4);
+    }
+
+    .btn-secondary {
+      background: var(--panel-3);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #262f3e;
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      box-shadow: 0 6px 18px rgba(239, 68, 68, 0.28);
+    }
+
+    /* ─── Action dock ─────────────────────────────────────────── */
+    .action-bar {
+      display: flex;
       flex-wrap: wrap;
+      gap: 0.6rem;
+      padding: 0.7rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
     }
-    
-    .stat-item {
-      background: rgba(255, 255, 255, 0.05);
-      padding: 0.8rem 1.5rem;
-      border-radius: 10px;
-      font-size: 0.9rem;
+
+    .error-message {
+      display: none;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #ff9a9a;
+      border-radius: var(--radius);
+      padding: 0.8rem 1rem;
+      font-size: 0.85rem;
     }
-  .audio-controls {
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 15px;
-      padding: 1rem;
-      margin: 1rem 0;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+
+    /* ─── Sidebar cards ───────────────────────────────────────── */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      min-width: 0;
     }
-    
+
+    .side-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.4rem 1rem;
+    }
+
+    .side-card > summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding: 0.75rem 0;
+      font-size: 0.92rem;
+      font-weight: 700;
+      user-select: none;
+    }
+
+    .side-card > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .side-card > summary .chev {
+      color: var(--muted);
+      font-size: 0.8rem;
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .side-card[open] > summary .chev {
+      transform: rotate(180deg);
+    }
+
+    .side-content {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      padding: 0.15rem 0 0.9rem;
+    }
+
+    /* ─── Audio card ──────────────────────────────────────────── */
     .volume-control {
       display: flex;
       align-items: center;
-      gap: 1rem;
-      justify-content: center;
-      flex-wrap: wrap;
+      gap: 0.7rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
     }
-    
+
     .volume-slider {
-      width: 150px;
-      height: 5px;
-      background: rgba(255, 255, 255, 0.2);
-      border-radius: 5px;
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--panel-3);
       outline: none;
+      cursor: pointer;
     }
-    
+
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .volume-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--bg);
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    #volumeValue {
+      color: var(--text);
+      min-width: 42px;
+      text-align: right;
+    }
+
     .audio-indicator {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 0.5rem;
-      padding: 0.5rem 1rem;
-      border-radius: 20px;
-      background: rgba(255, 255, 255, 0.1);
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding: 0.55rem 0.8rem;
+      border-radius: var(--radius-sm);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    #audioStatus {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* ─── Stream info rows ────────────────────────────────────── */
+    #connectionInfo {
+      display: none;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    #streamId {
+      color: var(--accent);
+      font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+      font-size: 0.74rem;
+      word-break: break-all;
+    }
+
+    .stat-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.55rem 0.8rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    }
+
+    /* ─── Responsive ──────────────────────────────────────────── */
+    @media (max-width: 1000px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .topbar {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        padding: 0.6rem 0.9rem;
+      }
+      .brand-text h1 { font-size: 0.98rem; }
+      .topbar-right { width: 100%; }
+      .status-pill { flex: 1 1 0; min-width: 0; max-width: none; }
+      #statusText { max-width: none; }
+      .action-bar button { flex: 1 1 100%; }
+      .video-container { aspect-ratio: 4 / 3; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>👀 SecureCam Viewer</h1>
-      <p class="subtitle">Watching secure live stream with audio</p>
-    </header>
-    
-    <div class="status-card">
-      <div class="status-indicator">
-        <div class="indicator-dot" id="statusDot"></div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">👀</div>
+      <div class="brand-text">
+        <h1>SecureCam</h1>
+        <p class="subtitle" id="subtitle">Secure live viewer</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="status-pill">
+        <span class="indicator-dot" id="statusDot"></span>
         <span id="statusText">Connecting to stream...</span>
       </div>
-      
-      <div id="connectionInfo" class="connection-info" style="display: none;">
-        Stream ID: <span id="streamId"></span>
-      </div>
-      
-      <div id="errorMessage" class="error-message" style="display: none;"></div>
     </div>
+  </header>
 
-    <!-- Audio Controls -->
-    <div class="audio-controls">
-      <div class="volume-control">
-        <span>Volume:</span>
-        <input type="range" min="0" max="100" value="100" class="volume-slider" id="volumeSlider">
-        <span id="volumeValue">100%</span>
-        
-        <div class="audio-indicator">
-          <span>🔊 Audio:</span>
-          <span id="audioStatus">Waiting...</span>
+  <main class="layout">
+    <!-- ── Stage: live video + transport ───────────────────────── -->
+    <section class="stage">
+      <div class="video-container">
+        <video id="video" autoplay playsinline></video>
+        <div id="videoPlaceholder" class="video-placeholder">
+          <span class="placeholder-icon">📡</span>
+          <p>Waiting for video stream…</p>
         </div>
+        <div class="video-overlay">LIVE</div>
       </div>
-    </div>
-    
-    <div class="video-container">
-      <div class="video-overlay">LIVE</div>
-      <video id="video" autoplay playsinline></video>
-      <div id="videoPlaceholder" class="video-placeholder">
-        Waiting for video stream...
+
+      <div class="action-bar">
+        <button id="reconnectBtn" class="btn-secondary">🔄 Reconnect</button>
+        <button id="fullscreenBtn" class="btn-primary">⛶ Fullscreen</button>
+        <button id="leaveBtn" class="btn-danger">🚪 Leave Stream</button>
       </div>
-    </div>
-    
-    <div class="stats">
-      <div class="stat-item" id="connectionState">Connection: Connecting</div>
-      <div class="stat-item" id="iceState">ICE: New</div>
-      <div class="stat-item" id="audioTrackInfo">Audio: No track</div>
-    </div>
-    
-    <div class="controls">
-      <button id="reconnectBtn">🔄 Reconnect</button>
-      <button id="fullscreenBtn">⛶ Fullscreen</button>
-      <button id="leaveBtn" style="background: linear-gradient(135deg, #ff4444, #ff6b6b);">🚪 Leave Stream</button>
-    </div>
-  </div>
+
+      <div class="error-message" id="errorMessage"></div>
+    </section>
+
+    <!-- ── Sidebar: playback + connection ───────────────────────── -->
+    <aside class="sidebar">
+      <details class="side-card">
+        <summary><span>🔊 Audio</span><span class="chev">▾</span></summary>
+        <div class="side-content">
+          <div class="volume-control">
+            <span>Volume</span>
+            <input type="range" min="0" max="100" value="100" class="volume-slider" id="volumeSlider">
+            <span id="volumeValue">100%</span>
+          </div>
+          <div class="audio-indicator">
+            <span>🔊 Audio</span>
+            <span id="audioStatus">Waiting...</span>
+          </div>
+        </div>
+      </details>
+
+      <details class="side-card">
+        <summary><span>📶 Stream Info</span><span class="chev">▾</span></summary>
+        <div class="side-content">
+          <div id="connectionInfo">
+            <span>Stream ID</span><br>
+            <span id="streamId"></span>
+          </div>
+          <div class="stat-item" id="connectionState">Connection: Connecting</div>
+          <div class="stat-item" id="iceState">ICE: New</div>
+          <div class="stat-item" id="audioTrackInfo">Audio: No track</div>
+        </div>
+      </details>
+    </aside>
+  </main>
 
   <script>
     // ─── Backend configuration ─────────────────────────────────────────────────
@@ -535,6 +793,17 @@
       // Navigate back to the frontend home page
       window.location.href = FRONTEND_URL;
     });
+
+    // Open sidebar cards on wide screens, keep them collapsed on mobile so the
+    // video stays the focus of the page (mirrors the streamer dashboard).
+    (function initSideCards() {
+      const wideMq = window.matchMedia('(min-width: 1001px)');
+      const syncSideCards = (isWide) => {
+        document.querySelectorAll('details.side-card').forEach(d => { d.open = isWide; });
+      };
+      syncSideCards(wideMq.matches);
+      wideMq.addEventListener('change', (e) => syncSideCards(e.matches));
+    })();
 
     // Start the connection
     initConnection();
